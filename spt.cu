@@ -242,9 +242,9 @@ __host__ __device__ double2 spt_kernels_cuda(
   double sum_check_z = 0.0;
 
   for (int j=0; j<order; j++) {
-    sum_check_x += Q[3*j+0];
-    sum_check_y += Q[3*j+1];
-    sum_check_z += Q[3*j+2];
+    sum_check_x += Q[3*active_idxs[j]+0];
+    sum_check_y += Q[3*active_idxs[j]+1];
+    sum_check_z += Q[3*active_idxs[j]+2];
   }
   if (0.0 == sum_check_x && 0.0 == sum_check_y && 0.0 == sum_check_z) {
     return make_double2(0.0, 0.0);
@@ -330,4 +330,59 @@ __host__ __device__ double2 spt_kernels_cuda(
     }
   }
   return K;
+}
+
+
+
+/*----------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------*/
+/* Counterterm kernels -------------------------------------------------------*/
+
+__host__ __device__ double quadratic1_vertex(const double* Q, const int* active_idxs) {
+  // E_{2,1} vertex for counterterm with c_{1} = c_{quad}
+  // This function can be reused for higher loops or higher point fcns
+  // Hence it is separate from the bispectrum function
+  // active_idxs should only have two numbers!
+
+  int idx1 = active_idxs[0];
+  int idx2 = active_idxs[1];
+
+  return 
+    (Q[3*idx1+0] + Q[3*idx2+0])*(Q[3*idx1+0] + Q[3*idx2+0]) +
+    (Q[3*idx1+1] + Q[3*idx2+1])*(Q[3*idx1+1] + Q[3*idx2+1]) +
+    (Q[3*idx1+2] + Q[3*idx2+2])*(Q[3*idx1+2] + Q[3*idx2+2]);
+}
+
+__host__ __device__ double quadratic2_vertex(const double* Q, const int* active_idxs) {
+  // E_{2,2} vertex for counterterm with c_{2}
+  // This function can be reused for higher loops or higher point fcns
+  // Hence it is separate from the bispectrum function
+  // active_idxs should only have two numbers!
+
+  int idx1 = active_idxs[0];
+  int idx2 = active_idxs[1];
+
+  double q1sq  = Q[3*idx1+0]*Q[3*idx1+0] + Q[3*idx1+1]*Q[3*idx1+1] + Q[3*idx1+2]*Q[3*idx1+2];
+  double q2sq  = Q[3*idx2+0]*Q[3*idx2+0] + Q[3*idx2+1]*Q[3*idx2+1] + Q[3*idx2+2]*Q[3*idx2+2];
+  double q1dq2 = Q[3*idx1+0]*Q[3*idx2+0] + Q[3*idx1+1]*Q[3*idx2+1] + Q[3*idx1+2]*Q[3*idx2+2];
+
+  return 0.5*(q1sq+q2sq) + 2.0*q1dq2 + 0.5*(q1dq2*q1dq2)*(1.0/q1sq + 1.0/q2sq);
+  //return 1.0 + 0.5*((q1sq + q2sq)*q1dq2)/(q1sq*q2sq);
+}
+
+__host__ __device__ double quadratic3_vertex(const double* Q, const int* active_idxs) {
+  // E_{2,3} vertex for counterterm with c_{3}
+  // This function can be reused for higher loops or higher point fcns
+  // Hence it is separate from the bispectrum function
+  // active_idxs should only have two numbers!
+
+  int idx1 = active_idxs[0];
+  int idx2 = active_idxs[1];
+
+  double q1sq  = Q[3*idx1+0]*Q[3*idx1+0] + Q[3*idx1+1]*Q[3*idx1+1] + Q[3*idx1+2]*Q[3*idx1+2];
+  double q2sq  = Q[3*idx2+0]*Q[3*idx2+0] + Q[3*idx2+1]*Q[3*idx2+1] + Q[3*idx2+2]*Q[3*idx2+2];
+  double q1dq2 = Q[3*idx1+0]*Q[3*idx2+0] + Q[3*idx1+1]*Q[3*idx2+1] + Q[3*idx1+2]*Q[3*idx2+2];
+
+  return (q1sq + q1dq2)*(q2sq + q1dq2)*(q1dq2)/(q1sq*q2sq);
+  //return q1dq2*(q1sq + q1dq2)*(q2sq+q1dq2)/(q1sq+q2sq);
 }

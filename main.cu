@@ -65,7 +65,7 @@ int main() {
     int_data* idata;
     cudaMallocManaged(&idata, sizeof(int_data));
     
-    idata->logk_eval=logk_eval[j];
+    idata->logk1_eval=logk_eval[j];
     idata->cutoff=lambda;
     idata->logk=logk;
     idata->logp0=logp;
